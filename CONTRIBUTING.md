@@ -6,7 +6,7 @@ Thank you for your interest in contributing! 🎉
 
 ### 1. Fork the Repository
 ```bash
-git clone https://github.com/Qyroxen/Dead-Code-Finder.git
+git clone https://github.com/AetherCodeHQ/Dead-Code-Finder.git
 cd Dead-Code-Finder
 ```
 
