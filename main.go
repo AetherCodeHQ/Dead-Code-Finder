@@ -1,49 +1,52 @@
-
 package main
 
 import (
+	"bufio"
 	"fmt"
-	"io/ioutil"
 	"os"
-	"path/filepath"
 	"strings"
 )
 
 func main() {
-	dir := "."
-	if len(os.Args) > 1 {
-		dir = os.Args[1]
+	if len(os.Args) < 2 {
+		fmt.Println("Usage: dead-code <source-file>")
+		return
 	}
-	files := 0
-	lines := 0
-	var sizes []int64
-	filepath.Walk(dir, func(p string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() {
-			return nil
-		}
-		if strings.HasPrefix(info.Name(), ".") {
-			return nil
-		}
-		files++
-		lines += countLines(p)
-		sizes = append(sizes, info.Size())
-		return nil
-	})
-	fmt.Printf("files=%d lines=%d size=%d\n", files, lines, sum(sizes))
-}
-
-func countLines(p string) int {
-	b, err := ioutil.ReadFile(p)
+	f, err := os.Open(os.Args[1])
 	if err != nil {
-		return 0
+		fmt.Println("Error:", err)
+		return
 	}
-	return strings.Count(string(b), "\n") + 1
-}
-
-func sum(xs []int64) int64 {
-	var s int64
-	for _, x := range xs {
-		s += x
+	defer f.Close()
+	defined := map[string]int{}
+	referenced := map[string]int{}
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		line := scanner.Text()
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "func ") {
+			parts := strings.Fields(trimmed)
+			if len(parts) >= 2 {
+				name := parts[1]
+				if idx := strings.Index(name, "("); idx > 0 {
+					name = name[:idx]
+				}
+				defined[name]++
+			}
+		}
+		words := strings.Fields(trimmed)
+		for _, w := range words {
+			referenced[w]++
+		}
 	}
-	return s
+	fmt.Println("Dead Code Finder")
+	fmt.Println("================")
+	dead := 0
+	for name := range defined {
+		if referenced[name] <= 1 {
+			fmt.Printf("  UNUSED: %s()\n", name)
+			dead++
+		}
+	}
+	fmt.Printf("\nDead functions: %d/%d\n", dead, len(defined))
 }
